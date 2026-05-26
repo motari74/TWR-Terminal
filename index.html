@@ -1,0 +1,1127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TWR Terminal</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f3f3f3;
+        --muted: #a8b2ad;
+        --line: rgba(243, 243, 243, 0.12);
+        --paper: #0b0b0b;
+        --panel: rgba(27, 27, 27, 0.76);
+        --accent: #00d97e;
+        --accent-dark: #0f3d2e;
+        --gain: #00d97e;
+        --risk: #ff5f4f;
+        --gold: #c7a24f;
+        --shadow: 0 24px 90px rgba(0, 0, 0, 0.5);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 20% 0%, rgba(0, 217, 126, 0.16), transparent 30%),
+          radial-gradient(circle at 82% 18%, rgba(199, 162, 79, 0.12), transparent 28%),
+          linear-gradient(180deg, #101412 0%, #0b0b0b 48%, #050505 100%),
+          var(--paper);
+        color: var(--ink);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      main {
+        width: min(1120px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 56px 0;
+      }
+
+      .app-shell {
+        display: grid;
+        grid-template-columns: minmax(300px, 0.9fr) minmax(420px, 1.1fr);
+        gap: 24px;
+        align-items: stretch;
+      }
+
+      .intro,
+      .results {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(18px);
+      }
+
+      .intro {
+        padding: 30px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 32px;
+      }
+
+      .eyebrow {
+        color: var(--gold);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0;
+        margin: 0 0 12px;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        font-size: clamp(2.1rem, 5vw, 4.6rem);
+        line-height: 0.95;
+        letter-spacing: 0;
+        margin: 0;
+        max-width: 11ch;
+      }
+
+      .lead {
+        color: var(--muted);
+        font-size: 1rem;
+        line-height: 1.6;
+        margin: 18px 0 0;
+        max-width: 48ch;
+      }
+
+      form {
+        display: grid;
+        gap: 14px;
+      }
+
+      label {
+        color: var(--muted);
+        font-size: 0.86rem;
+        font-weight: 700;
+      }
+
+      .search-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+      }
+
+      input {
+        width: 100%;
+        min-height: 52px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.05);
+        font: inherit;
+        font-size: 1.08rem;
+        font-weight: 700;
+        padding: 0 16px;
+        text-transform: uppercase;
+      }
+
+      input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px rgba(12, 124, 134, 0.14);
+        outline: none;
+      }
+
+      button {
+        min-height: 52px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #03150d;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 800;
+        padding: 0 18px;
+        box-shadow: 0 0 24px rgba(0, 217, 126, 0.18);
+        transition:
+          background 160ms ease,
+          transform 160ms ease;
+      }
+
+      button:hover {
+        background: #34f0a0;
+      }
+
+      button:active {
+        transform: translateY(1px);
+      }
+
+      button:disabled {
+        cursor: wait;
+        opacity: 0.72;
+      }
+
+      .secondary-button {
+        background: linear-gradient(135deg, var(--accent-dark), #091f18);
+        border: 1px solid rgba(0, 217, 126, 0.34);
+        color: var(--ink);
+      }
+
+      .secondary-button:hover {
+        background: #0f3d2e;
+      }
+
+      .examples {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .chip {
+        min-height: 36px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--ink);
+        padding: 0 12px;
+      }
+
+      .model-controls {
+        border-top: 1px solid var(--line);
+        display: grid;
+        gap: 14px;
+        margin-top: 10px;
+        padding-top: 18px;
+      }
+
+      .control-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .field {
+        display: grid;
+        gap: 6px;
+      }
+
+      select,
+      input[type="number"] {
+        width: 100%;
+        min-height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: var(--ink);
+        font: inherit;
+        font-weight: 700;
+        padding: 0 12px;
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      .results {
+        min-height: 616px;
+        overflow: hidden;
+      }
+
+      .quote-head {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 16px;
+        align-items: start;
+        border-bottom: 1px solid var(--line);
+        padding: 28px;
+      }
+
+      .symbol {
+        font-size: 2rem;
+        font-weight: 900;
+        line-height: 1;
+        margin: 0;
+      }
+
+      .company {
+        color: var(--muted);
+        margin: 8px 0 0;
+      }
+
+      .price {
+        text-align: right;
+      }
+
+      .price strong {
+        display: block;
+        font-size: clamp(2rem, 5vw, 3.4rem);
+        line-height: 1;
+      }
+
+      .price span,
+      .timestamp {
+        color: var(--muted);
+        font-size: 0.86rem;
+      }
+
+      .profile-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        padding: 20px;
+      }
+
+      .profile-card {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 22px;
+        background: rgba(255, 255, 255, 0.045);
+      }
+
+      .profile-card h2 {
+        font-size: 1.2rem;
+        line-height: 1.2;
+        margin: 0 0 18px;
+      }
+
+      .metric {
+        display: grid;
+        gap: 6px;
+        margin-top: 18px;
+      }
+
+      .metric-label {
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .metric-value {
+        font-size: clamp(1.5rem, 3vw, 2.3rem);
+        font-weight: 900;
+        line-height: 1.05;
+      }
+
+      .metric.note .metric-value {
+        color: var(--risk);
+      }
+
+      .metric.buy .metric-value {
+        color: var(--gain);
+      }
+
+      .placeholder {
+        display: grid;
+        min-height: 616px;
+        place-items: center;
+        padding: 28px;
+        text-align: center;
+      }
+
+      .placeholder-inner {
+        max-width: 440px;
+      }
+
+      .placeholder h2 {
+        font-size: 1.8rem;
+        margin: 0 0 10px;
+      }
+
+      .placeholder p,
+      .error {
+        color: var(--muted);
+        line-height: 1.55;
+        margin: 0;
+      }
+
+      .error {
+        border-top: 1px solid var(--line);
+        color: #9b2f26;
+        display: none;
+        font-weight: 700;
+        padding: 16px 28px 24px;
+      }
+
+      .loading .button-text,
+      .results-ready .placeholder {
+        display: none;
+      }
+
+      .spinner {
+        display: none;
+      }
+
+      .loading .spinner {
+        display: inline;
+      }
+
+      .model-loading .model-button-text {
+        display: none;
+      }
+
+      .model-loading .model-spinner {
+        display: inline;
+      }
+
+      .quote-data {
+        display: none;
+      }
+
+      .results-ready .quote-data {
+        display: block;
+      }
+
+      .program-panel {
+        grid-column: 1 / -1;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        backdrop-filter: blur(18px);
+      }
+
+      .tutorial-panel {
+        grid-column: 1 / -1;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        padding: 24px 28px;
+      }
+
+      .tutorial-panel h2 {
+        font-size: 1.45rem;
+        margin: 0 0 14px;
+      }
+
+      .tutorial-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .tutorial-card {
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 16px;
+      }
+
+      .tutorial-card h3 {
+        color: var(--gold);
+        font-size: 0.88rem;
+        margin: 0 0 8px;
+        text-transform: uppercase;
+      }
+
+      .tutorial-card p {
+        color: var(--muted);
+        line-height: 1.5;
+        margin: 0;
+      }
+
+      .program-head {
+        display: grid;
+        gap: 8px;
+        border-bottom: 1px solid var(--line);
+        padding: 24px 28px;
+      }
+
+      .program-head h2 {
+        font-size: 1.45rem;
+        line-height: 1.2;
+        margin: 0;
+      }
+
+      .program-head p {
+        color: var(--muted);
+        line-height: 1.55;
+        margin: 0;
+      }
+
+      .program-body {
+        display: grid;
+        gap: 24px;
+        padding: 24px 28px 28px;
+      }
+
+      .signal-row {
+        display: grid;
+        grid-template-columns: minmax(190px, auto) 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+
+      .signal-badge {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 18px;
+      }
+
+      .signal-badge span {
+        color: var(--muted);
+        display: block;
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .signal-badge strong {
+        display: block;
+        font-size: 1.55rem;
+        line-height: 1.1;
+        margin-top: 8px;
+      }
+
+      .interpretation {
+        display: grid;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+      }
+
+      .signal-notes h2 {
+        font-size: 1rem;
+        margin: 0 0 10px;
+      }
+
+      .interpretation li {
+        color: var(--ink);
+        line-height: 1.5;
+        margin-left: 18px;
+      }
+
+      .metric-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .program-metric {
+        border-right: 1px solid var(--line);
+        display: grid;
+        gap: 6px;
+        padding: 16px;
+      }
+
+      .program-metric:last-child {
+        border-right: 0;
+      }
+
+      .program-metric span {
+        color: var(--muted);
+        font-size: 0.76rem;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      .program-metric strong {
+        font-size: 1.25rem;
+      }
+
+      .probabilities {
+        display: grid;
+        gap: 10px;
+      }
+
+      .probability-row {
+        display: grid;
+        grid-template-columns: 54px 1fr 58px;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .bar-track {
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 999px;
+        height: 10px;
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        background: var(--accent);
+        height: 100%;
+      }
+
+      .raw-output {
+        background: #050807;
+        border-radius: 8px;
+        color: #eef5f6;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        margin: 0;
+        max-height: 300px;
+        overflow: auto;
+        padding: 16px;
+        white-space: pre-wrap;
+      }
+
+      .brand-lockup {
+        display: grid;
+        gap: 18px;
+      }
+
+      .brand-logo {
+        width: min(220px, 58vw);
+        filter: drop-shadow(0 0 28px rgba(0, 217, 126, 0.16));
+      }
+
+      .source-pill {
+        border: 1px solid rgba(199, 162, 79, 0.38);
+        border-radius: 999px;
+        color: var(--gold);
+        display: inline-flex;
+        font-size: 0.78rem;
+        font-weight: 800;
+        margin-top: 10px;
+        padding: 7px 11px;
+        width: fit-content;
+      }
+
+      @media (max-width: 850px) {
+        main {
+          width: min(100% - 24px, 620px);
+          padding: 24px 0;
+        }
+
+        .app-shell,
+        .profile-grid,
+        .quote-head,
+        .signal-row,
+        .metric-strip,
+        .tutorial-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .program-metric {
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+
+        .program-metric:last-child {
+          border-bottom: 0;
+        }
+
+        h1 {
+          max-width: 10ch;
+        }
+
+        .price {
+          text-align: left;
+        }
+
+        .results,
+        .placeholder {
+          min-height: auto;
+        }
+      }
+
+      @media (max-width: 500px) {
+        .intro,
+        .quote-head,
+        .profile-card {
+          padding: 20px;
+        }
+
+        .search-row,
+        .control-grid {
+          grid-template-columns: 1fr;
+        }
+
+        button {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="app-shell">
+        <section class="intro" aria-labelledby="app-title">
+          <div class="brand-lockup">
+            <img class="brand-logo" src="/twr-logo.png" alt="Trade with Ricardo" />
+            <p class="eyebrow">TRADE WITH RICARDO 24/5 MARKET INTEL.</p>
+            <h1 id="app-title">TWR Terminal</h1>
+            <p class="lead">
+              Enter a ticker to scan live, extended-hours, and overnight-aware price action for
+              TWR Edge Calculator levels.
+            </p>
+          </div>
+
+          <form id="quote-form">
+            <label for="ticker">Stock ticker</label>
+            <div class="search-row">
+              <input
+                id="ticker"
+                name="ticker"
+                autocomplete="off"
+                inputmode="text"
+                maxlength="20"
+                placeholder="AAPL"
+                required
+              />
+              <button id="submit-button" type="submit">
+                <span class="button-text">Scan Ticker</span>
+                <span class="spinner" aria-hidden="true">Loading</span>
+              </button>
+            </div>
+            <div class="examples" aria-label="Example tickers">
+              <button class="chip" type="button" data-ticker="AAPL">AAPL</button>
+              <button class="chip" type="button" data-ticker="MSFT">MSFT</button>
+              <button class="chip" type="button" data-ticker="TSLA">TSLA</button>
+              <button class="chip" type="button" data-ticker="SPY">SPY</button>
+            </div>
+            <div class="model-controls">
+              <div class="control-grid">
+                <div class="field">
+                  <label for="range">Range</label>
+                  <select id="range" name="range">
+                    <option value="6mo">6 months</option>
+                    <option value="1y">1 year</option>
+                    <option value="2y" selected>2 years</option>
+                    <option value="5y">5 years</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="interval">Interval</label>
+                  <select id="interval" name="interval">
+                    <option value="1d" selected>Daily</option>
+                    <option value="1wk">Weekly</option>
+                    <option value="1mo">Monthly</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="episodes">Episodes</label>
+                  <input id="episodes" name="episodes" type="number" min="1" max="100" value="30" />
+                </div>
+              </div>
+              <button id="model-button" class="secondary-button" type="button">
+                <span class="model-button-text">Run Edge Calculator</span>
+                <span class="model-spinner spinner" aria-hidden="true">Training</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section id="results" class="results" aria-live="polite">
+          <div class="placeholder">
+            <div class="placeholder-inner">
+              <h2>Terminal ready.</h2>
+              <p>Scan a ticker to see live price, buy zones, risk exits, and data-source status.</p>
+            </div>
+          </div>
+
+          <div class="quote-data">
+            <div class="quote-head">
+              <div>
+                <p id="symbol" class="symbol">-</p>
+                <p id="company" class="company">-</p>
+                <p id="timestamp" class="timestamp">-</p>
+                <p id="price-source" class="source-pill">-</p>
+              </div>
+              <div class="price">
+                <strong id="current-price">-</strong>
+                <span id="currency">USD</span>
+              </div>
+            </div>
+
+            <div class="profile-grid">
+              <article class="profile-card">
+                <h2>Normal Profile</h2>
+                <div class="metric buy">
+                  <span class="metric-label">Next purchase</span>
+                  <span id="normal-buy" class="metric-value">-</span>
+                </div>
+                <div class="metric note">
+                  <span class="metric-label">Get out</span>
+                  <span id="normal-out" class="metric-value">-</span>
+                </div>
+              </article>
+
+              <article class="profile-card">
+                <h2>Risk Profile</h2>
+                <div class="metric buy">
+                  <span class="metric-label">Next purchase</span>
+                  <span id="risk-buy" class="metric-value">-</span>
+                </div>
+                <div class="metric note">
+                  <span class="metric-label">Get out</span>
+                  <span id="risk-out" class="metric-value">-</span>
+                </div>
+              </article>
+            </div>
+          </div>
+          <p id="error" class="error"></p>
+        </section>
+
+        <section class="tutorial-panel" aria-labelledby="tutorial-title">
+          <h2 id="tutorial-title">How The Edge Calculator Works</h2>
+          <div class="tutorial-grid">
+            <article class="tutorial-card">
+              <h3>1. Live price anchor</h3>
+              <p>
+                The scan starts with the freshest price available and builds buy zones and risk
+                exits around that anchor. If the price is stale, the terminal tells you before you
+                trust the level.
+              </p>
+            </article>
+            <article class="tutorial-card">
+              <h3>2. Trend and momentum</h3>
+              <p>
+                The model compares short-term and longer-term average price behavior, then scores
+                whether the ticker is building strength, losing momentum, or sitting in the middle.
+              </p>
+            </article>
+            <article class="tutorial-card">
+              <h3>3. Risk adjustment</h3>
+              <p>
+                Volatility and maximum drawdown reduce the score. The final output becomes a target
+                allocation, latest signal, probability spread, and the normal/risk profile levels.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section id="program-panel" class="program-panel" aria-live="polite">
+          <div class="program-head">
+            <h2>Edge Calculator Levels</h2>
+            <p>
+              Shows the latest signal notes, target allocation, performance quality, and allocation
+              probability spread.
+            </p>
+          </div>
+          <div class="program-body">
+            <div class="signal-row">
+              <div class="signal-badge">
+                <span>Latest signal</span>
+                <strong id="program-signal">-</strong>
+              </div>
+              <div class="signal-notes">
+                <h2>Signal notes</h2>
+                <ul id="interpretation" class="interpretation"></ul>
+              </div>
+            </div>
+
+            <div class="metric-strip">
+              <div class="program-metric">
+                <span>Confidence score</span>
+                <strong id="program-confidence">-</strong>
+              </div>
+              <div class="program-metric">
+                <span>Target allocation</span>
+                <strong id="program-allocation">-</strong>
+              </div>
+              <div class="program-metric">
+                <span>Cumulative return</span>
+                <strong id="program-return">-</strong>
+              </div>
+              <div class="program-metric">
+                <span>Annual Sharpe</span>
+                <strong id="program-sharpe">-</strong>
+              </div>
+              <div class="program-metric">
+                <span>Max drawdown</span>
+                <strong id="program-drawdown">-</strong>
+              </div>
+            </div>
+
+            <div class="metric-strip">
+              <div class="program-metric">
+                <span>Active support</span>
+                <strong id="active-support">-</strong>
+              </div>
+              <div class="program-metric">
+                <span>Active resistance</span>
+                <strong id="active-resistance">-</strong>
+              </div>
+              <div class="program-metric">
+                <span>Normal risk/reward</span>
+                <strong id="normal-risk-reward">-</strong>
+              </div>
+              <div class="program-metric">
+                <span>Risk profile R/R</span>
+                <strong id="risk-risk-reward">-</strong>
+              </div>
+            </div>
+
+            <div>
+              <h2>Allocation probabilities</h2>
+              <div id="probabilities" class="probabilities"></div>
+            </div>
+
+            <div>
+              <h2>Calculation log</h2>
+              <pre id="raw-output" class="raw-output"></pre>
+            </div>
+          </div>
+          <p id="program-error" class="error"></p>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const form = document.querySelector("#quote-form");
+      const tickerInput = document.querySelector("#ticker");
+      const results = document.querySelector("#results");
+      const error = document.querySelector("#error");
+      const submitButton = document.querySelector("#submit-button");
+      const modelButton = document.querySelector("#model-button");
+      const programPanel = document.querySelector("#program-panel");
+      const programError = document.querySelector("#program-error");
+
+      const fields = {
+        symbol: document.querySelector("#symbol"),
+        company: document.querySelector("#company"),
+        timestamp: document.querySelector("#timestamp"),
+        priceSource: document.querySelector("#price-source"),
+        currentPrice: document.querySelector("#current-price"),
+        currency: document.querySelector("#currency"),
+        normalBuy: document.querySelector("#normal-buy"),
+        normalOut: document.querySelector("#normal-out"),
+        riskBuy: document.querySelector("#risk-buy"),
+        riskOut: document.querySelector("#risk-out")
+      };
+
+      const programFields = {
+        signal: document.querySelector("#program-signal"),
+        confidence: document.querySelector("#program-confidence"),
+        allocation: document.querySelector("#program-allocation"),
+        return: document.querySelector("#program-return"),
+        sharpe: document.querySelector("#program-sharpe"),
+        drawdown: document.querySelector("#program-drawdown"),
+        activeSupport: document.querySelector("#active-support"),
+        activeResistance: document.querySelector("#active-resistance"),
+        normalRiskReward: document.querySelector("#normal-risk-reward"),
+        riskRiskReward: document.querySelector("#risk-risk-reward"),
+        interpretation: document.querySelector("#interpretation"),
+        probabilities: document.querySelector("#probabilities"),
+        rawOutput: document.querySelector("#raw-output")
+      };
+
+      function formatMoney(value, currency) {
+        return new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency,
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(value);
+      }
+
+      function setLoading(isLoading) {
+        document.body.classList.toggle("loading", isLoading);
+        submitButton.disabled = isLoading;
+      }
+
+      function setModelLoading(isLoading) {
+        document.body.classList.toggle("model-loading", isLoading);
+        modelButton.disabled = isLoading;
+      }
+
+      function showError(message) {
+        error.textContent = message;
+        error.style.display = "block";
+      }
+
+      function clearError() {
+        error.textContent = "";
+        error.style.display = "none";
+      }
+
+      function showProgramError(message) {
+        programError.textContent = message;
+        programError.style.display = "block";
+      }
+
+      function clearProgramError() {
+        programError.textContent = "";
+        programError.style.display = "none";
+      }
+
+      function quoteUrl(ticker) {
+        const path = `/api/quote?ticker=${encodeURIComponent(ticker)}`;
+
+        if (window.location.protocol === "file:") {
+          return `http://127.0.0.1:3000${path}`;
+        }
+
+        return path;
+      }
+
+      function traderUrl(ticker) {
+        const params = new URLSearchParams({
+          ticker,
+          range: document.querySelector("#range").value,
+          interval: document.querySelector("#interval").value,
+          episodes: document.querySelector("#episodes").value
+        });
+        const path = `/api/trader?${params.toString()}`;
+
+        if (window.location.protocol === "file:") {
+          return `http://127.0.0.1:3000${path}`;
+        }
+
+        return path;
+      }
+
+      function friendlyError(err) {
+        const message = err instanceof Error ? err.message : "";
+
+        if (window.location.protocol === "file:" || message.includes("NetworkError")) {
+          return "This page is open as a file. Start the local server with npm run dev, then open http://127.0.0.1:3000 in Firefox.";
+        }
+
+        return message || "Something went wrong.";
+      }
+
+      function renderQuote(quote) {
+        const price = quote.price;
+        const currency = quote.currency || "USD";
+
+        fields.symbol.textContent = quote.symbol;
+        fields.company.textContent = [quote.shortName, quote.exchangeName, quote.marketState]
+          .filter(Boolean)
+          .join(" / ");
+        fields.timestamp.textContent = `Last updated ${new Date(quote.priceTime).toLocaleString()}`;
+        fields.priceSource.textContent = quote.overnight
+          ? `Overnight feed: ${quote.priceSource}`
+          : quote.activeFeed !== "yahoo"
+            ? `Live feed: ${quote.priceSource}`
+            : quote.extendedHours
+              ? `Extended feed: ${quote.priceSource}`
+            : quote.isStale
+              ? `Stale quote: ${quote.sessionStatus}. Add Alpaca keys for real current prices.`
+              : quote.overnightConfigured
+                ? `Regular feed: ${quote.priceSource}; overnight feed standing by`
+                : `Regular feed: ${quote.priceSource}; add Alpaca keys for real-time/overnight`;
+        fields.currentPrice.textContent = formatMoney(price, currency);
+        fields.currency.textContent = currency;
+        fields.normalBuy.textContent = formatMoney(price * 1.03, currency);
+        fields.normalOut.textContent = formatMoney(price * 0.92, currency);
+        fields.riskBuy.textContent = formatMoney(price * 1.05, currency);
+        fields.riskOut.textContent = formatMoney(price * 0.92, currency);
+        results.classList.add("results-ready");
+      }
+
+      async function fetchQuote(ticker) {
+        clearError();
+        setLoading(true);
+
+        try {
+          const response = await fetch(quoteUrl(ticker));
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "Could not fetch the latest price.");
+          }
+
+          renderQuote(data);
+        } catch (err) {
+          showError(friendlyError(err));
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function formatPercent(value) {
+        return typeof value === "number" ? `${value.toFixed(2)}%` : "-";
+      }
+
+      function formatRatio(value) {
+        return typeof value === "number" ? `${value.toFixed(2)}:1` : "-";
+      }
+
+      function renderProgram(data) {
+        const summary = data.summary;
+
+        programFields.signal.textContent = summary.signal || "-";
+        programFields.confidence.textContent =
+          typeof summary.confidenceScore === "number" ? `${summary.confidenceScore.toFixed(0)}/100` : "-";
+        programFields.allocation.textContent = summary.targetAllocation || "-";
+        programFields.return.textContent = formatPercent(summary.cumulativeReturn);
+        programFields.sharpe.textContent =
+          typeof summary.annualSharpe === "number" ? summary.annualSharpe.toFixed(2) : "-";
+        programFields.drawdown.textContent = formatPercent(summary.maxDrawdown);
+        programFields.activeSupport.textContent =
+          typeof summary.supportResistance?.activeSupport === "number"
+            ? formatMoney(summary.supportResistance.activeSupport, summary.currency || "USD")
+            : "-";
+        programFields.activeResistance.textContent =
+          typeof summary.supportResistance?.activeResistance === "number"
+            ? formatMoney(summary.supportResistance.activeResistance, summary.currency || "USD")
+            : "-";
+        programFields.normalRiskReward.textContent = formatRatio(summary.riskReward?.normal);
+        programFields.riskRiskReward.textContent = formatRatio(summary.riskReward?.risk);
+        programFields.rawOutput.textContent = data.rawOutput || "";
+
+        programFields.interpretation.innerHTML = "";
+        data.interpretation.forEach((item) => {
+          const li = document.createElement("li");
+          li.textContent = item;
+          programFields.interpretation.append(li);
+        });
+
+        programFields.probabilities.innerHTML = "";
+        summary.probabilities.forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "probability-row";
+          row.innerHTML = `
+            <strong>${item.allocation}</strong>
+            <span class="bar-track"><span class="bar-fill" style="width: ${item.probability}%"></span></span>
+            <span>${item.probability.toFixed(1)}%</span>
+          `;
+          programFields.probabilities.append(row);
+        });
+
+        programPanel.classList.add("program-ready");
+      }
+
+      async function runModel(ticker) {
+        clearProgramError();
+        setModelLoading(true);
+
+        try {
+          const response = await fetch(traderUrl(ticker));
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "Could not run the terminal model.");
+          }
+
+          renderProgram(data);
+        } catch (err) {
+          showProgramError(friendlyError(err));
+        } finally {
+          setModelLoading(false);
+        }
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const ticker = tickerInput.value.trim();
+
+        if (ticker) {
+          fetchQuote(ticker);
+          runModel(ticker);
+        }
+      });
+
+      document.querySelectorAll("[data-ticker]").forEach((button) => {
+        button.addEventListener("click", () => {
+          tickerInput.value = button.dataset.ticker;
+          fetchQuote(button.dataset.ticker);
+          runModel(button.dataset.ticker);
+        });
+      });
+
+      modelButton.addEventListener("click", () => {
+        const ticker = tickerInput.value.trim();
+
+        if (ticker) {
+          runModel(ticker);
+        } else {
+          showProgramError("Enter a ticker before running the model.");
+        }
+      });
+
+      tickerInput.focus();
+    </script>
+  </body>
+</html>
